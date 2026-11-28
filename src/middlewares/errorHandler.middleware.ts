@@ -1,49 +1,32 @@
 import { NextFunction, Request, Response } from 'express';
-import { DomainError } from '../errors/domain.error';
+import { DomainError, DomainErrorCode } from '../errors/domain.error';
 
-const domainErrorStatus: Record<DomainError['code'], number> = {
+const domainErrorStatus: Record<DomainErrorCode, number> = {
   VALIDATION_ERROR: 400,
   NOT_FOUND: 404,
-  CONFLICT: 409
+  CONFLICT: 409,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403
 };
 
-export const globalErrorHandler = (
-  err: unknown,
+export const errorHandler = (
+  error: unknown,
   _req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction
 ): void => {
-  if (res.headersSent) {
-    next(err);
-    return;
-  }
-
-  if (err instanceof DomainError) {
-    res.status(domainErrorStatus[err.code]).json({
-      success: false,
-      code: err.code,
-      error: err.message
+  if (error instanceof DomainError) {
+    const status = domainErrorStatus[error.code] ?? 400;
+    res.status(status).json({
+      error: error.code,
+      message: error.message
     });
     return;
   }
 
-  if (
-    typeof err === 'object' &&
-    err !== null &&
-    'type' in err &&
-    err.type === 'entity.parse.failed'
-  ) {
-    res.status(400).json({
-      success: false,
-      error: 'El cuerpo JSON está malformado.'
-    });
-    return;
-  }
-
-  console.error(err);
+  console.error('Unhandled error:', error);
   res.status(500).json({
-    status: 'error',
-    message: 'Error interno del servidor en ControlLabs',
-    timestamp: new Date().toISOString()
+    error: 'INTERNAL_SERVER_ERROR',
+    message: 'Error interno del servidor.'
   });
 };
