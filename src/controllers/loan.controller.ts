@@ -1,7 +1,16 @@
 import { Request, Response } from 'express';
-import { loanService } from '../container';
 import { ICreateLoanDTO } from '../dtos/loan.dto';
 import { DomainError } from '../errors/domain.error';
+import { loanService as loanServiceInstance } from '../container'; // ajusta la ruta si tu instancia está en otro archivo
+
+interface ILoanService {
+  createLoan(body: ICreateLoanDTO): Promise<unknown>;
+  getLoans(filter: { roomId: string | undefined }): Promise<unknown>;
+  getLoanDetail(id: number): Promise<unknown>;
+  acceptLoan(id: number): Promise<unknown>;
+}
+
+const loanService = loanServiceInstance as unknown as ILoanService;
 
 export class LoanController {
   public static createLoan = async (

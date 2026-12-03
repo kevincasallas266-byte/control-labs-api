@@ -27,4 +27,17 @@ export class AuthController {
       next(error);
     }
   };
+
+  public me = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        res.status(401).json({ success: false, error: 'No autenticado.' });
+        return;
+      }
+
+      res.status(200).json({ success: true, data: req.user });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
