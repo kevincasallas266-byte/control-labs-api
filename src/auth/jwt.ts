@@ -4,7 +4,36 @@ import { isUserRole } from './roles';
 
 const ISSUER = 'controllabs-api';
 const AUDIENCE = 'controllabs-client';
-const TOKEN_LIFETIME_SECONDS = 900;
+const DEFAULT_EXPIRES_IN = '15m';
+
+const parseExpiresInToSeconds = (raw?: string): number => {
+  if (!raw) return 900;
+  const trimmed = raw.trim();
+
+  if (/^\d+$/.test(trimmed)) {
+    const secs = Number(trimmed);
+    return secs > 0 ? secs : 900;
+  }
+
+  const match = trimmed.match(/^(\d+)([smhd])$/i);
+  if (!match) return 900;
+
+  const value = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  const multipliers: Record<string, number> = {
+    s: 1,
+    m: 60,
+    h: 3600,
+    d: 86400,
+  };
+
+  return value * multipliers[unit];
+};
+
+const getTokenLifetimeSeconds = (): number =>
+  parseExpiresInToSeconds(process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRES_IN);
+
+const TOKEN_LIFETIME_SECONDS = getTokenLifetimeSeconds();
 
 const getJwtSecret = (): string => {
   const secret = process.env.JWT_SECRET;
@@ -21,7 +50,7 @@ export const createAccessToken = (user: AuthenticatedUser): string =>
     {
       algorithm: 'HS256',
       audience: AUDIENCE,
-      expiresIn: TOKEN_LIFETIME_SECONDS,
+      expiresIn: getTokenLifetimeSeconds(),
       issuer: ISSUER,
       subject: user.id
     }
